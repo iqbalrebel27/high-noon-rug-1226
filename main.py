@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""High Noon on the Rug - wordless robot-vacuum vs. stubborn sock tug-of-war.
+"""High Noon on the Rug - wordless western standoff: robot vacuum vs. sock.
 
 Pure standard library. Renders a 1024x1024 PNG with a small custom
 rasterizer (2x supersampling, box downsample) and a zlib/struct PNG writer.
@@ -15,12 +15,13 @@ SS = 2
 
 INK = (43, 32, 28)
 WALL = (250, 236, 205)
-WALL_SHADE = (240, 219, 182)
+WALL_SHADE = (238, 216, 178)
 FLOOR = (205, 144, 88)
 FLOOR_DARK = (176, 112, 62)
 RUG = (198, 92, 62)
 RUG_LIGHT = (226, 132, 86)
 RUG_CREAM = (248, 218, 168)
+RUG_SHADE = (166, 72, 48)
 TEAL = (22, 140, 142)
 TEAL_DARK = (12, 94, 104)
 TEAL_LIGHT = (96, 200, 192)
@@ -32,14 +33,11 @@ RED_DARK = (158, 34, 36)
 BROWN = (130, 80, 44)
 BROWN_DARK = (92, 54, 30)
 TAN = (224, 186, 122)
-SAGE = (146, 168, 134)
-SAGE_DARK = (110, 134, 102)
-SAGE_LIGHT = (172, 192, 158)
-SKY = (192, 228, 234)
 SUN = (255, 216, 98)
+BEAM = (253, 242, 200)
 DUST = (246, 228, 198)
 YELLOW = (242, 194, 72)
-GREEN = (70, 142, 82)
+BLUE = (96, 186, 232)
 
 
 class Canvas:
@@ -139,290 +137,226 @@ def arc_pts(cx, cy, rx, ry, a0, a1, n=40):
              cy + ry*math.sin(a0 + (a1-a0)*i/n)) for i in range(n+1)]
 
 
+def rot_ellipse_pts(cx, cy, rx, ry, ang, n=48):
+    ca, sa = math.cos(ang), math.sin(ang)
+    pts = []
+    for i in range(n):
+        t = i / n * 2 * math.pi
+        x, y = rx * math.cos(t), ry * math.sin(t)
+        pts.append((cx + x * ca - y * sa, cy + x * sa + y * ca))
+    return pts
+
+
 def draw(c):
-    # ---------- room ----------
-    c.rect(0, 0, 1024, 575, WALL)
-    c.rect(0, 540, 1024, 575, WALL_SHADE)
-    c.rect(0, 575, 1024, 1024, FLOOR)
-    for y in (655, 735, 820, 910):
-        c.line((0, y), (1024, y), 5, FLOOR_DARK)
-    for x, y in ((200, 575), (560, 655), (900, 575), (360, 735), (760, 820), (140, 910)):
-        c.line((x, y), (x, y + 78), 5, FLOOR_DARK)
-    c.poly([(60, 330), (280, 330), (560, 640), (150, 680)], (253, 242, 200))
-
-    # window (left)
-    c.rrect(48, 52, 292, 336, 14, BROWN_DARK)
-    c.rrect(64, 68, 276, 320, 8, SKY)
-    c.ellipse(128, 132, 40, 40, SUN)
-    c.line((170, 68), (170, 320), 11, BROWN_DARK)
-    c.line((64, 196), (276, 196), 11, BROWN_DARK)
-    c.poly([(64, 320), (140, 238), (214, 320)], SAGE)
-    c.poly([(164, 320), (228, 262), (276, 320)], SAGE_DARK)
-
-    # cactus picture (centre top)
-    c.rrect(430, 62, 556, 214, 10, BROWN_DARK)
-    c.rrect(443, 75, 543, 201, 6, (253, 242, 200))
-    c.ellipse(493, 201, 50, 10, TAN)
-    c.line((493, 194), (493, 118), 27, GREEN)
-    c.curve(cubic((493, 156), (462, 156), (460, 130), (460, 120)), 18, GREEN)
-    c.curve(cubic((493, 170), (524, 170), (526, 144), (526, 134)), 18, GREEN)
-    c.ellipse(493, 108, 9, 9, RED)
-
-    # ---------- real sofa, centre-back, between the duelists ----------
-    # legs + shadow first
-    c.ellipse(512, 548, 190, 22, (196, 160, 118))
-    for lx in (372, 632):
-        c.poly([(lx, 512), (lx + 20, 512), (lx + 14, 552), (lx + 4, 552)], BROWN_DARK)
-    # backrest with two cushions + seams
-    c.rrect(348, 300, 676, 478, 34, INK)
-    c.rrect(358, 310, 666, 468, 28, SAGE_DARK)
-    c.rrect(374, 326, 502, 452, 24, SAGE)
-    c.rrect(522, 326, 650, 452, 24, SAGE)
-    c.rrect(386, 338, 490, 440, 20, SAGE_LIGHT)
-    c.rrect(534, 338, 638, 440, 20, SAGE_LIGHT)
-    for bx, by in ((438, 388), (586, 388)):          # cushion buttons
-        c.ellipse(bx, by, 7, 7, SAGE_DARK)
-    # seat cushions
-    c.rrect(366, 440, 658, 516, 24, INK)
-    c.rrect(376, 448, 648, 506, 20, SAGE_DARK)
-    c.rrect(386, 452, 502, 500, 16, SAGE)
-    c.rrect(522, 452, 638, 500, 16, SAGE)
-    c.line((512, 452), (512, 500), 7, SAGE_DARK)
-    # armrests (rounded, in front of backrest sides)
-    for ax in (330, 640):
-        c.rrect(ax, 384, ax + 58, 522, 26, INK)
-        c.rrect(ax + 9, 393, ax + 49, 513, 20, SAGE_DARK)
-        c.ellipse(ax + 29, 404, 20, 14, SAGE_LIGHT)
-    # throw pillow
-    c.poly([(560, 420), (622, 404), (640, 462), (578, 482)], INK)
-    c.poly([(568, 424), (618, 410), (632, 458), (582, 474)], RED)
-    c.ellipse(600, 442, 8, 8, RED_DARK)
-
-    # plant in a pot ON THE FLOOR, far right, clear of the sock
-    for ang, ln in ((-0.85, 84), (-0.42, 108), (0.0, 120), (0.42, 104), (0.85, 80)):
-        tip = (952 + ln*math.sin(ang), 452 - ln*math.cos(ang))
-        c.curve(cubic((952, 456), (952 + 26*math.sin(ang), 400), tip, tip, 16), 14, GREEN)
-    c.ellipse(952, 580, 58, 13, (196, 160, 118))
-    c.poly([(914, 452), (990, 452), (980, 576), (924, 576)], INK)
-    c.poly([(922, 460), (982, 460), (974, 568), (930, 568)], RUG)
-    c.rrect(906, 436, 998, 466, 8, INK)
-    c.rrect(914, 443, 990, 460, 6, RUG_LIGHT)
+    # ---------- minimal room: plain wall, noon sun, one beam ----------
+    c.rect(0, 0, 1024, 692, WALL)
+    c.rect(0, 692, 1024, 1024, FLOOR)
+    c.rect(0, 668, 1024, 692, WALL_SHADE)
+    c.line((0, 692), (1024, 692), 6, FLOOR_DARK)
+    for y in (790, 890, 975):
+        c.line((0, y), (1024, y), 4, FLOOR_DARK)
+    # sun high at centre: it is high noon
+    for i in range(8):
+        a = i / 8.0 * 2 * math.pi + 0.2
+        c.line((512 + 82*math.cos(a), 148 + 82*math.sin(a)),
+               (512 + 112*math.cos(a), 148 + 112*math.sin(a)), 13, YELLOW)
+    c.ellipse(512, 148, 70, 70, INK)
+    c.ellipse(512, 148, 62, 62, SUN)
+    c.ellipse(490, 126, 20, 14, (255, 236, 160))
+    # single sunbeam falling on the empty ground between the duelists
+    c.poly([(452, 205), (572, 205), (706, 790), (318, 790)], BEAM)
 
     # ---------- rug arena ----------
-    c.ellipse(512, 806, 500, 212, BROWN_DARK)
-    c.ellipse(512, 802, 488, 202, RUG)
-    c.ellipse(512, 802, 424, 162, RUG_CREAM)
-    c.ellipse(512, 802, 408, 152, RUG_LIGHT)
-    c.ellipse(512, 802, 308, 106, RUG)
-    for i in range(30):
-        a = i / 30.0 * 2 * math.pi
-        c.ellipse(512 + 444*math.cos(a), 802 + 172*math.sin(a), 9, 6, RUG_CREAM)
-    # ground shadows
-    c.ellipse(258, 858, 252, 48, (168, 74, 50))
-    c.ellipse(730, 866, 210, 42, (168, 74, 50))
+    c.ellipse(512, 842, 494, 170, BROWN_DARK)
+    c.ellipse(512, 838, 482, 160, RUG)
+    c.ellipse(512, 838, 404, 124, RUG_CREAM)
+    c.ellipse(512, 838, 388, 116, RUG_LIGHT)
+    c.ellipse(512, 838, 286, 82, RUG)
+    # long dramatic shadows stretching toward the viewer
+    c.poly([(140, 854), (380, 854), (462, 944), (222, 952)], (186, 92, 60))
+    c.poly([(662, 860), (840, 860), (898, 936), (726, 942)], (186, 92, 60))
+    c.ellipse(232, 856, 216, 30, RUG_SHADE)
+    c.ellipse(756, 862, 150, 24, RUG_SHADE)
 
-    # tiny yarn tumbleweed, far back-centre of the rug, out of the duel line
-    c.ellipse(512, 618, 40, 10, (168, 74, 50))
-    c.ellipse(512, 588, 34, 31, BROWN_DARK)
-    c.ellipse(512, 588, 29, 26, TAN)
-    for p in (((490, 570), (510, 558), (532, 570), (536, 592)),
-              ((536, 578), (516, 598), (496, 594), (488, 606)),
-              ((498, 562), (494, 590), (508, 612), (528, 610))):
-        c.curve(cubic(*p), 5, BROWN)
-    c.curve(arc_pts(512, 588, 46, 40, 2.7, 3.6), 6, BROWN_DARK)
-    c.curve(arc_pts(512, 588, 46, 40, 5.8, 6.6), 6, BROWN_DARK)
+    # skid marks + dust behind the vacuum: it charged in, then froze
+    c.curve(cubic((18, 862), (86, 848), (150, 850), (196, 866)), 10, BROWN_DARK)
+    c.curve(cubic((26, 894), (94, 882), (156, 884), (202, 898)), 10, BROWN_DARK)
+    for cx, cy, r in ((52, 800, 34), (84, 758, 24), (34, 752, 18)):
+        c.ellipse(cx, cy, r, r*0.8, TAN)
+        c.ellipse(cx, cy - 3, r - 8, (r - 8)*0.8, DUST)
 
-    # skid marks behind the vacuum: it is being dragged / straining
-    c.curve(cubic((36, 856), (104, 840), (168, 842), (214, 858)), 11, BROWN_DARK)
-    c.curve(cubic((44, 888), (112, 874), (176, 876), (222, 890)), 11, BROWN_DARK)
-    # dust puffs kicked up behind it
-    for cx, cy, r in ((58, 776, 40), (92, 728, 30), (40, 722, 24)):
-        c.ellipse(cx, cy, r, r*0.82, TAN)
-        c.ellipse(cx, cy - 4, r - 9, (r - 9)*0.82, DUST)
-
-    # ================= ROBOT VACUUM (left, big) =================
-    # side-brush fan at the rear-left: many thin curved bristles
+    # ================= ROBOT VACUUM (left, tense) =================
+    # rear side-brush fan, low at the back corner
+    for i in range(7):
+        a = math.radians(140 + i * 18)
+        tip = (78 + 66*math.cos(a), 818 + 52*math.sin(a))
+        mid = (78 + 38*math.cos(a - 0.35), 818 + 30*math.sin(a - 0.35))
+        c.curve(cubic((78, 818), mid, tip, tip, 10), 8, INK)
+        c.curve(cubic((78, 818), mid, tip, tip, 10), 4, YELLOW)
+    # big round disc body, leaning toward the sock
+    c.ellipse(232, 708, 220, 148, INK)
+    c.ellipse(232, 698, 208, 138, TEAL_DARK)
+    c.ellipse(232, 728, 196, 110, TEAL)
+    # dome shifted right: body weight thrown forward, holding back
+    c.ellipse(244, 626, 186, 100, INK)
+    c.ellipse(244, 620, 177, 93, TEAL)
+    c.ellipse(244, 614, 150, 74, TEAL_LIGHT)
+    # top panel ring + power button: unmistakably a robot vacuum lid
+    c.curve(arc_pts(218, 612, 104, 48, 0, 2 * math.pi), 7, TEAL_DARK)
+    c.ellipse(218, 612, 26, 15, INK)
+    c.ellipse(218, 610, 19, 10, CREAM)
+    c.ellipse(218, 610, 7, 5, RED)
+    c.ellipse(150, 584, 44, 14, (198, 242, 236))
+    # bumper seam sweeping across the front of the disc
+    c.curve(arc_pts(232, 712, 204, 128, 0.25, 2.9), 8, TEAL_DARK)
+    # wheels tucked under the disc
+    c.ellipse(138, 848, 36, 16, INK)
+    c.ellipse(344, 852, 33, 15, INK)
+    # gritted intake grille low on the front bumper, facing the sock
+    c.rrect(296, 742, 408, 796, 16, INK)
+    c.rrect(304, 749, 400, 789, 11, (52, 44, 42))
+    for gx in range(322, 396, 19):
+        c.line((gx, 755), (gx, 783), 7, (196, 204, 200))
+    # eyes locked RIGHT on the sock, on the shared eye-line y=600
+    for ex in (318, 390):
+        c.ellipse(ex, 600, 32, 28, INK)
+        c.ellipse(ex, 600, 25, 21, CREAM)
+        c.ellipse(ex + 14, 602, 11, 14, INK)
+        c.ellipse(ex + 18, 595, 4, 4, CREAM)
+    c.line((290, 556), (350, 578), 17, INK)      # brows slammed down-in
+    c.line((420, 556), (362, 578), 17, INK)
+    # cowboy hat, tilted low over the brow
+    c.poly(rot_ellipse_pts(198, 522, 152, 36, -0.10), INK)
+    c.poly(rot_ellipse_pts(198, 518, 143, 30, -0.10), BROWN)
+    hat = (cubic((122, 516), (132, 434), (164, 408), (198, 422)) +
+           cubic((198, 422), (232, 408), (264, 434), (274, 516)))
+    c.poly(hat + [(122, 516)], INK)
+    hat2 = (cubic((133, 512), (142, 442), (167, 422), (198, 434)) +
+            cubic((198, 434), (229, 422), (254, 442), (263, 512)))
+    c.poly(hat2 + [(133, 512)], BROWN)
+    c.curve(cubic((135, 490), (198, 508), (261, 490), (263, 488)), 15, RED_DARK)
+    # sweat: the vacuum is nervous, the sock is not
+    for sx, sy, r in ((448, 528, 15), (478, 584, 12)):
+        c.poly([(sx - r, sy + r), (sx, sy - r - 14), (sx + r, sy + r)], INK)
+        c.ellipse(sx, sy + r, r + 3, r + 5, INK)
+        c.poly([(sx - r + 4, sy + r), (sx, sy - r - 6), (sx + r - 4, sy + r)], BLUE)
+        c.ellipse(sx, sy + r, r - 1, r + 1, BLUE)
+        c.ellipse(sx - 4, sy + r - 3, 3.5, 5, CREAM)
+    # front side-brush raised like a hand hovering over a holster,
+    # held high and clear of the grille so it reads as a brush, not a gun
+    c.curve(cubic((408, 700), (440, 692), (456, 684), (462, 674)), 32, INK)
+    c.curve(cubic((408, 700), (440, 692), (456, 684), (462, 674)), 20, TEAL_DARK)
+    hub = (466, 668)
     for i in range(9):
-        a = math.radians(150 + i * 16)
-        tip = (96 + 78*math.cos(a), 792 + 62*math.sin(a))
-        mid = (96 + 44*math.cos(a - 0.35), 792 + 36*math.sin(a - 0.35))
-        c.curve(cubic((96, 792), mid, tip, tip, 10), 8, INK)
-        c.curve(cubic((96, 792), mid, tip, tip, 10), 4, YELLOW)
-    # main disc body, nose tilted toward the sock
-    c.ellipse(262, 706, 252, 152, INK)
-    c.ellipse(262, 696, 240, 142, TEAL_DARK)
-    c.ellipse(262, 730, 228, 112, TEAL)
-    # top dome
-    c.ellipse(256, 636, 206, 104, INK)
-    c.ellipse(256, 630, 196, 96, CREAM)
-    c.ellipse(256, 630, 162, 74, TEAL)
-    c.ellipse(256, 626, 146, 64, TEAL_LIGHT)
-    c.ellipse(182, 598, 66, 22, (198, 242, 236))
-    # wheels / bumper hint at the base
-    c.ellipse(150, 836, 40, 20, INK)
-    c.ellipse(150, 832, 30, 14, TEAL_DARK)
-    # face HIGH on the front band, glaring right at the sock
-    for ex in (322, 420):
-        c.ellipse(ex, 700, 36, 30, INK)
-        c.ellipse(ex, 700, 29, 23, CREAM)
-        c.ellipse(ex + 13, 702, 12, 15, INK)
-        c.ellipse(ex + 17, 695, 4, 4, CREAM)
-    c.line((278, 652), (354, 678), 17, INK)      # angry brows
-    c.line((464, 652), (388, 678), 17, INK)
-    # intake grille = gritted teeth, lower right, where the thread vanishes
-    c.rrect(356, 758, 486, 822, 20, INK)
-    c.rrect(366, 766, 476, 814, 14, (52, 44, 42))
-    for gx in range(390, 470, 20):               # vertical grille bars
-        c.line((gx, 772), (gx, 808), 8, (196, 204, 200))
-    # strain shake arcs around the body
-    c.curve(arc_pts(262, 706, 272, 168, 3.5, 4.1), 9, BROWN_DARK)
-    c.curve(arc_pts(262, 706, 272, 168, 5.0, 5.5), 9, BROWN_DARK)
-    # lidar turret + cowboy hat
-    c.rrect(168, 530, 282, 600, 18, INK)
-    c.rrect(179, 537, 271, 592, 13, TEAL_DARK)
-    c.ellipse(225, 540, 47, 15, TEAL_LIGHT)
-    c.ellipse(252, 564, 11, 11, RED)
-    c.ellipse(225, 520, 122, 32, INK)
-    c.ellipse(225, 514, 114, 27, BROWN)
-    hat = (cubic((158, 512), (170, 430), (200, 410), (225, 424)) +
-           cubic((225, 424), (250, 410), (280, 430), (292, 512)))
-    c.poly(hat + [(158, 512)], INK)
-    hat2 = (cubic((169, 508), (179, 438), (203, 422), (225, 434)) +
-            cubic((225, 434), (247, 422), (271, 438), (281, 508)))
-    c.poly(hat2 + [(169, 508)], BROWN)
-    c.curve(cubic((171, 490), (225, 508), (279, 490), (281, 488)), 14, RED_DARK)
-
-    # front side-brush fan, spinning at the sock-side corner:
-    # a fan of many thin curved bristles, clearly not scissors
-    hub = (468, 852)
-    for i in range(9):
-        a = math.radians(-38 + i * 13)
-        tip = (hub[0] + 66*math.cos(a), hub[1] + 48*math.sin(a))
-        mid = (hub[0] + 38*math.cos(a - 0.42), hub[1] + 28*math.sin(a - 0.42))
+        a = math.radians(-92 + i * 16)
+        tip = (hub[0] + 62*math.cos(a), hub[1] + 62*math.sin(a))
+        mid = (hub[0] + 36*math.cos(a - 0.4), hub[1] + 36*math.sin(a - 0.4))
         c.curve(cubic(hub, mid, tip, tip, 10), 8, INK)
         c.curve(cubic(hub, mid, tip, tip, 10), 4, YELLOW)
-    c.ellipse(hub[0], hub[1], 19, 19, INK)
-    c.ellipse(hub[0], hub[1], 12, 12, TEAL_DARK)
+    c.ellipse(hub[0], hub[1], 18, 18, INK)
+    c.ellipse(hub[0], hub[1], 11, 11, TEAL_DARK)
     c.ellipse(hub[0], hub[1], 5, 5, YELLOW)
-    c.curve(arc_pts(hub[0], hub[1], 78, 58, -0.7, -0.2), 6, BROWN_DARK)
+    # tremble arc behind the body only: barely holding still
+    c.curve(arc_pts(232, 700, 242, 164, 3.4, 4.05), 9, BROWN_DARK)
 
-    # ================= THE SOCK (right, big, leaning back) =================
-    # Clear L: cuff + leg leaning away (top to the right), ankle bend,
-    # long foot with a big toe pointing LEFT at the vacuum.
+    # ================= THE SOCK (right, relaxed, winning) =================
+    # one sock, sane size, clear L: leg up, foot pointing LEFT at the vacuum
     outline = []
-    outline += cubic((716, 238), (700, 400), (688, 560), (692, 668))   # front of leg
-    outline += cubic((692, 668), (640, 692), (586, 716), (566, 756))   # ankle into foot top
-    outline += cubic((566, 756), (552, 792), (566, 830), (612, 844))   # big toe round
-    outline += cubic((612, 844), (710, 856), (820, 856), (868, 846))   # sole
-    outline += cubic((868, 846), (896, 838), (900, 788), (888, 716))   # heel dug in
-    outline += cubic((888, 716), (884, 560), (886, 400), (892, 238))   # back of leg
-    outline += cubic((892, 238), (834, 214), (772, 214), (716, 238))   # cuff top
+    outline += cubic((712, 362), (702, 500), (700, 630), (704, 706))
+    outline += cubic((704, 706), (644, 728), (596, 752), (578, 786))
+    outline += cubic((578, 786), (566, 820), (588, 850), (640, 856))
+    outline += cubic((640, 856), (742, 862), (820, 860), (852, 850))
+    outline += cubic((852, 850), (868, 838), (866, 790), (858, 735))
+    outline += cubic((858, 735), (856, 600), (856, 470), (852, 362))
+    outline += cubic((852, 362), (805, 344), (758, 344), (712, 362))
     c.poly(outline, INK)
     inner = []
-    inner += cubic((732, 246), (716, 402), (705, 558), (709, 660))
-    inner += cubic((709, 660), (658, 684), (604, 708), (584, 750))
-    inner += cubic((584, 750), (572, 784), (584, 814), (620, 826))
-    inner += cubic((620, 826), (712, 838), (814, 838), (858, 830))
-    inner += cubic((858, 830), (880, 822), (882, 782), (872, 716))
-    inner += cubic((872, 716), (868, 562), (870, 402), (876, 246))
-    inner += cubic((876, 246), (828, 226), (780, 226), (732, 246))
+    inner += cubic((726, 370), (717, 502), (715, 630), (718, 700))
+    inner += cubic((718, 700), (662, 720), (618, 744), (600, 780))
+    inner += cubic((600, 780), (592, 812), (608, 838), (648, 843))
+    inner += cubic((648, 843), (740, 849), (812, 847), (840, 839))
+    inner += cubic((840, 839), (852, 830), (851, 788), (844, 733))
+    inner += cubic((844, 733), (842, 600), (842, 472), (839, 370))
+    inner += cubic((839, 370), (800, 357), (762, 357), (726, 370))
     c.poly(inner, SOCK)
-    # back-of-leg shading
-    shade = (cubic((826, 250), (822, 460), (826, 660), (834, 828)) +
-             cubic((834, 828), (856, 830), (874, 820), (876, 790)) +
-             cubic((876, 790), (870, 560), (870, 402), (876, 246)) +
-             cubic((876, 246), (858, 236), (840, 238), (826, 250)))
+    # soft shading down the back of the leg
+    shade = (cubic((806, 372), (804, 560), (806, 720), (812, 842)) +
+             cubic((812, 842), (830, 841), (843, 833), (844, 800)) +
+             cubic((844, 800), (842, 600), (842, 472), (839, 370)) +
+             cubic((839, 370), (826, 364), (814, 366), (806, 372)))
     c.poly(shade, SOCK_SHADE)
-    # folded cuff band with ribs
-    c.poly([(728, 252), (880, 252), (878, 322), (722, 322)], RED)
-    c.poly([(730, 262), (878, 262), (877, 282), (726, 282)], RED_DARK)
-    for rx in range(748, 872, 22):
-        c.line((rx, 288), (rx - 3, 318), 6, RED_DARK)
-    c.line((722, 322), (878, 322), 8, INK)
-    # stripes below the cuff
-    c.poly([(718, 344), (876, 344), (874, 378), (714, 378)], RED)
-    c.poly([(712, 394), (874, 394), (873, 420), (710, 420)], RED)
-    # cuff opening ellipse, chin high
-    c.ellipse(804, 238, 92, 30, INK)
-    c.ellipse(804, 236, 81, 23, RED_DARK)
-    c.ellipse(804, 238, 60, 15, (112, 26, 28))
-    # big red toe cap, fully visible, pointing at the vacuum
-    toe = (cubic((584, 750), (572, 784), (584, 814), (620, 826)) +
-           cubic((620, 826), (646, 828), (664, 822), (668, 800)) +
-           cubic((668, 800), (664, 758), (636, 726), (606, 718)) +
-           cubic((606, 718), (594, 728), (588, 736), (584, 750)))
+    # folded red cuff with ribs + opening, chin high
+    c.poly([(712, 368), (852, 368), (851, 440), (708, 440)], RED)
+    c.poly([(714, 378), (850, 378), (850, 398), (712, 398)], RED_DARK)
+    for rx in range(732, 846, 21):
+        c.line((rx, 406), (rx - 2, 434), 6, RED_DARK)
+    c.line((708, 440), (851, 440), 8, INK)
+    c.ellipse(782, 360, 76, 25, INK)
+    c.ellipse(782, 358, 66, 19, RED_DARK)
+    c.ellipse(782, 360, 47, 12, (112, 26, 28))
+    # stripes under the cuff
+    c.poly([(706, 460), (853, 460), (853, 488), (705, 488)], RED)
+    c.poly([(704, 502), (853, 502), (853, 524), (704, 524)], RED)
+    # red toe cap aimed at the vacuum + red heel planted behind
+    toe = (cubic((600, 780), (592, 812), (608, 838), (648, 843)) +
+           cubic((648, 843), (672, 844), (684, 834), (682, 808)) +
+           cubic((682, 808), (676, 772), (646, 746), (620, 742)) +
+           cubic((620, 742), (610, 754), (604, 766), (600, 780)))
     c.poly(toe, RED)
-    c.curve(cubic((606, 718), (636, 726), (664, 758), (668, 800)), 9, RED_DARK)
-    # heel cap dug into the rug
-    heel = (cubic((800, 838), (846, 836), (878, 824), (880, 786)) +
-            cubic((880, 786), (856, 764), (824, 758), (802, 776)) +
-            cubic((802, 776), (792, 800), (794, 822), (800, 838)))
+    c.curve(cubic((620, 742), (646, 746), (676, 772), (682, 808)), 9, RED_DARK)
+    heel = (cubic((788, 846), (828, 845), (850, 836), (851, 800)) +
+            cubic((851, 800), (830, 780), (802, 776), (786, 792)) +
+            cubic((786, 792), (778, 816), (780, 834), (788, 846)))
     c.poly(heel, RED)
-    c.curve(cubic((802, 776), (824, 758), (856, 764), (880, 786)), 8, RED_DARK)
-    # ankle wrinkles: dug in, resisting
-    c.curve(cubic((712, 648), (766, 666), (826, 664), (868, 644)), 8, SOCK_SHADE)
-    c.curve(cubic((714, 674), (768, 692), (824, 690), (866, 672)), 8, SOCK_SHADE)
+    c.curve(cubic((786, 792), (802, 776), (830, 780), (851, 800)), 8, RED_DARK)
+    # ankle wrinkle: weight settled, going nowhere
+    c.curve(cubic((718, 700), (764, 716), (812, 714), (844, 698)), 8, SOCK_SHADE)
+    # arms akimbo, hands on hips: total confidence
+    for pts in (((708, 640), (634, 692), (700, 732)),
+                ((852, 640), (924, 692), (856, 732))):
+        c.curve([pts[0], pts[1]], 32, INK)
+        c.curve([pts[1], pts[2]], 32, INK)
+        c.curve([pts[0], pts[1]], 20, SOCK)
+        c.curve([pts[1], pts[2]], 20, SOCK)
+        c.ellipse(pts[2][0], pts[2][1], 16, 14, INK)
+        c.ellipse(pts[2][0], pts[2][1], 10, 8, SOCK)
+    # face on the same eye-line y=600, staring LEFT back at the vacuum
+    for ex in (742, 810):
+        c.ellipse(ex, 600, 29, 25, INK)
+        c.ellipse(ex, 600, 23, 19, CREAM)
+        c.ellipse(ex - 12, 602, 10, 13, INK)
+        c.ellipse(ex - 15, 595, 3.5, 3.5, CREAM)
+        # heavy relaxed lids: half-lidded, unbothered
+        c.poly([(ex - 23, 586), (ex + 23, 586), (ex + 23, 595), (ex - 23, 599)], SOCK_SHADE)
+        c.line((ex - 23, 597), (ex + 23, 593), 6, INK)
+    c.line((708, 556), (770, 570), 15, INK)      # brows slanting down-in
+    c.line((844, 556), (782, 570), 15, INK)
+    # smug smirk, one corner kicked up
+    c.curve(cubic((748, 652), (784, 668), (818, 662), (836, 638)), 12, INK)
+    c.ellipse(836, 638, 7, 7, INK)
+    c.ellipse(724, 634, 14, 9, (246, 190, 170))
+    # toe tapping impatiently: motion arcs + a puff of dust
+    c.curve(arc_pts(580, 800, 38, 34, 2.55, 3.65), 7, BROWN_DARK)
+    c.curve(arc_pts(580, 800, 56, 50, 2.7, 3.5), 7, BROWN_DARK)
+    c.ellipse(566, 858, 26, 10, DUST)
+    c.ellipse(640, 866, 18, 8, DUST)
 
-    # arms LOW, hands on hips, far below the face
-    for pts in (((716, 566), (648, 622), (712, 676)),
-                ((868, 566), (936, 622), (866, 676))):
-        c.curve([pts[0], pts[1]], 34, INK)
-        c.curve([pts[1], pts[2]], 34, INK)
-        c.curve([pts[0], pts[1]], 22, SOCK)
-        c.curve([pts[1], pts[2]], 22, SOCK)
-        c.ellipse(pts[2][0], pts[2][1], 17, 15, INK)
-        c.ellipse(pts[2][0], pts[2][1], 11, 9, SOCK)
-
-    # face: smug half-lidded squint back at the vacuum, no sweat
-    for ex in (756, 836):
-        c.ellipse(ex, 500, 30, 24, INK)
-        c.ellipse(ex, 500, 24, 18, CREAM)
-        c.ellipse(ex - 10, 503, 10, 12, INK)
-        c.ellipse(ex - 13, 497, 3.5, 3.5, CREAM)
-        c.poly([(ex - 24, 486), (ex + 24, 486), (ex + 24, 496), (ex - 24, 500)], SOCK_SHADE)
-        c.line((ex - 24, 498), (ex + 24, 494), 6, INK)
-    c.line((716, 458), (782, 480), 15, INK)      # brows slanting down-in
-    c.line((876, 458), (810, 480), 15, INK)
-    # smug smirk, one corner up
-    c.curve(cubic((752, 552), (788, 570), (828, 566), (848, 542)), 12, INK)
-    c.ellipse(848, 542, 7, 7, INK)
-    # rosy cheek of effort-free confidence
-    c.ellipse(722, 540, 16, 10, (246, 190, 170))
-
-    # ---------- THE GAG: loose thread tug-of-war ----------
-    # (rug fringe omitted: read as clutter at thumbnail size)
-    # dust swirl being sucked along the thread into the grille
-    for cx, cy, r in ((516, 742, 15), (540, 766, 11), (500, 788, 12),
-                      (528, 816, 9), (488, 760, 8)):
-        c.ellipse(cx, cy, r, r*0.75, DUST)
-        c.ellipse(cx, cy, r*0.55, r*0.42, TAN)
-    c.curve(arc_pts(514, 780, 44, 34, 2.9, 4.2), 7, TAN)
-    c.curve(arc_pts(514, 780, 62, 48, 5.6, 6.7), 7, TAN)
-    # the taut loose thread: toe tip -> intake grille, vibrating.
-    # Thick, slightly bowed upward under tension, with ghost vibrations.
-    # main strand runs INTO the grille so its full length reads
-    thread = cubic((584, 780), (536, 766), (484, 774), (440, 788), 24)
-    ghost1 = [(x, y - 12) for x, y in thread]
-    ghost2 = [(x, y + 12) for x, y in thread]
-    c.curve(ghost1, 4, (226, 152, 132))
-    c.curve(ghost2, 4, (226, 152, 132))
-    c.curve(thread, 12, INK)
-    c.curve(thread, 7, RED)
-    # second unravelled strand caught on the spinning side brush
-    strand2 = cubic((592, 806), (548, 828), (508, 844), (472, 850), 20)
-    c.curve(strand2, 10, INK)
-    c.curve(strand2, 6, RED)
-    # yarn twist dashes along the main thread
-    for tx, ty in ((552, 772), (524, 773), (496, 778)):
-        c.line((tx - 5, ty + 5), (tx + 5, ty - 5), 4, RED_DARK)
-    # unravel knot where the thread leaves the toe
-    c.ellipse(586, 786, 15, 15, INK)
-    c.ellipse(586, 786, 10, 10, RED)
-    c.curve(arc_pts(586, 786, 7, 7, 0.4, 4.4), 4, RED_DARK)
-    # heel dust burst: dug in hard
-    for cx, cy, r in ((892, 852, 20), (922, 836, 14), (866, 872, 13)):
-        c.ellipse(cx, cy, r, r*0.7, DUST)
-    # (tension ticks omitted: read as stray sticks over the rug)
+    # ---------- lint tumbleweed rolling through the empty middle ----------
+    c.ellipse(524, 858, 46, 11, RUG_SHADE)
+    c.ellipse(524, 816, 44, 42, INK)
+    c.ellipse(524, 816, 38, 36, TAN)
+    for p in (((500, 796), (522, 784), (546, 796), (550, 820)),
+              ((550, 806), (528, 828), (506, 824), (498, 836)),
+              ((510, 788), (504, 818), (518, 842), (540, 838)),
+              ((496, 812), (518, 800), (540, 812), (552, 830)),
+              ((516, 782), (512, 806), (524, 830), (544, 846))):
+        c.curve(cubic(*p), 5, BROWN)
+    # one loose lint strand trailing behind the rolling ball
+    c.curve(cubic((492, 838), (474, 846), (464, 856), (466, 868)), 5, TAN)
+    c.curve(arc_pts(524, 816, 58, 52, 2.75, 3.55), 6, BROWN_DARK)
+    c.curve(arc_pts(524, 816, 58, 52, 5.85, 6.55), 6, BROWN_DARK)
+    for cx, cy, r in ((462, 848, 16), (438, 862, 11)):
+        c.ellipse(cx, cy, r, r*0.65, DUST)
 
 
 def write_png(path, pixels, w, h):
